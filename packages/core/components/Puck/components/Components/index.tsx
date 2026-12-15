@@ -1,10 +1,11 @@
+import { useMemo } from "react";
 import { useComponentList } from "../../../../lib/use-component-list";
 import { useMessage } from "../../../../lib/use-message";
 import getClassNameFactory from "../../../../lib/get-class-name-factory";
+import { useSafeId } from "../../../../lib/use-safe-id";
 import { useAppStore } from "../../../../store";
 import { ComponentList } from "../../../ComponentList";
 import { SearchField } from "../../../SearchField";
-import { ReactNode, useMemo, useId } from "react";
 import styles from "./styles.module.css";
 
 const getClassName = getClassNameFactory("Components", styles);
@@ -28,26 +29,27 @@ const ComponentListSearch = () => {
 };
 
 /**
- * The default component drawer.
- *
- * @param prop.search The search input to render for the component list.
- * @param prop.children The content rendered below the search input.
+ * The component list search bar.
  */
-const DefaultDrawer = ({
-  children,
-  search,
-}: {
-  children: ReactNode;
-  search: ReactNode;
-}) => (
-  <div>
-    <div className={getClassName("search")}>{search}</div>
-    {children}
-  </div>
-);
+const DrawerSearch = () => {
+  const SearchOverride = useAppStore((s) => s.overrides.drawerSearch);
+
+  // Hide the search if the override is null
+  if (SearchOverride === null) return null;
+
+  const search = SearchOverride ? (
+    <SearchOverride>
+      <ComponentListSearch />
+    </SearchOverride>
+  ) : (
+    <ComponentListSearch />
+  );
+
+  return <div className={getClassName("search")}>{search}</div>;
+};
 
 export const Components = () => {
-  const uniqueId = useId();
+  const uniqueId = useSafeId();
   const overrides = useAppStore((s) => s.overrides);
   const isFiltering = useAppStore((s) => !!s.state.ui.componentListQuery);
 
@@ -60,11 +62,12 @@ export const Components = () => {
         "The `components` override has been deprecated and renamed to `drawer`"
       );
     }
-    return overrides.components || overrides.drawer || DefaultDrawer;
+    return overrides.components || overrides.drawer || "div";
   }, [overrides]);
 
   return (
-    <Wrapper search={<ComponentListSearch />}>
+    <Wrapper>
+      <DrawerSearch />
       {isFiltering ? (
         <ComponentList id={`__puck_filtered_${uniqueId}`} />
       ) : (
